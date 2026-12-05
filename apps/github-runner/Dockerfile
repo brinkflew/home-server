@@ -95,6 +95,8 @@ RUN usermod -l runner -d /home/runner -m podman \
 #   libicu, lttng-ust, krb5-libs, openssl-libs  the runner's bundled .NET will
 #                                               not start without them and the
 #                                               error names none of them
+#   openssl      the CLI, which openssl-libs does not carry. Hosted runners ship
+#                it, so a workflow calls it without declaring it
 #   unzip        @actions/tool-cache shells out to it for a zip archive, which
 #                is how oven-sh/setup-bun@v2 unpacks
 #   zstd         actions/cache@v5 uses it and SILENTLY falls back to gzip when
@@ -199,7 +201,7 @@ RUN dnf install -y --setopt=install_weak_deps=False \
       git git-lfs gh jq make gcc pkgconf rsync zip unzip zstd xz tar gzip wget \
       openssh-clients sudo findutils procps-ng which hostname podman-docker \
       python3.13 python3-devel nodejs24 nodejs24-npm nodejs24-full-i18n \
-      libicu lttng-ust krb5-libs openssl-libs file-libs \
+      libicu lttng-ust krb5-libs openssl openssl-libs file-libs \
       alsa-lib atk at-spi2-atk cups-libs libdrm mesa-libgbm nspr nss pango \
       cairo libX11 libXcomposite libXdamage libXext libXfixes libXrandr \
       libxkbcommon libxshmfence liberation-sans-fonts \

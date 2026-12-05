@@ -191,7 +191,7 @@ missing=""
 # is absent, and then the error names the HOOK rather than the interpreter.
 for b in bash sh git git-lfs gh curl wget tar unzip zip zstd xz jq make gcc \
          pkgconf python3 node npm npx sudo docker podman crun fuse-overlayfs \
-         newuidmap newgidmap pasta ssh rsync; do
+         newuidmap newgidmap pasta ssh rsync openssl; do
 	runner sh -c "command -v $b >/dev/null 2>&1" || missing="$missing $b"
 done
 if [ -z "$missing" ]; then
