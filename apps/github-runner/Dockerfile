@@ -44,7 +44,11 @@
 # See:   stacks/infra/github-runner.build, bin/github-runner-smoke.sh, docs/ci.md
 # ==============================================================================
 
-FROM quay.io/podman/stable
+# PINNED TO THE 5.8 LINE, which is podman 5.8 on Fedora 44. The bare tag moved to
+# podman 6 on Fedora 45 and that base fails six smoke checks: the nested engine
+# warns on rootless_storage_path, webkit's libraries and the ICU compat check.
+# v5.8 has had no upstream rebuild since 2026-11-04; moving to v6 is its own change.
+FROM quay.io/podman/stable:v5.8
 
 # THE USER IS RENAMED RATHER THAN CREATED, and the reason is /etc/subuid.
 # This base already has `podman` at uid 1000 with ranges that FIT INSIDE a
@@ -98,7 +102,7 @@ RUN usermod -l runner -d /home/runner -m podman \
 #   openssl      the CLI, which openssl-libs does not carry. Hosted runners ship
 #                it, so a workflow calls it without declaring it
 #   util-linux   setpriv, which runner-init execs to drop to the runner user.
-#                The base pulled it in until its Fedora 45 rebuild, which ships
+#                The base pulls it in by accident, and its Fedora 45 build ships
 #                util-linux-core alone; without it every lane dies at init
 #   unzip        @actions/tool-cache shells out to it for a zip archive, which
 #                is how oven-sh/setup-bun@v2 unpacks
