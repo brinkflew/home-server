@@ -496,10 +496,6 @@ preflight() {
 		log "created $NET (isolate=true)"
 	fi
 
-	# Before any job runs, rather than up to ten minutes later on the timer.
-	"$(dirname "${BASH_SOURCE[0]}")/apply-netns-guard.sh" ||
-		die 3 "could not load the namespace guard, so a job could reach the stack through a published port"
-
 	seed_runner
 
 	# THE STORE REMEMBERS A RUNTIME DIRECTORY THE IMAGE MAY NO LONGER USE.
@@ -1181,6 +1177,7 @@ while [ "$stopping" = 0 ]; do
 	# rest - is hidden behind an empty filesystem. Measured with it: all fifteen
 	# entries present at 64M, so the flag does what it says here.
 	#
+	podman unshare rm -f "$LANE_ROOT/runner/.guarded"
 	# shellcheck disable=SC2016  # the $(cat) is for the container's shell, not this one
 	systemd-run --user --scope --collect \
 		--slice=app-ci.slice --unit "$scope" --quiet \
@@ -1213,9 +1210,26 @@ while [ "$stopping" = 0 ]; do
 			-v "$ARTIFACTS:/opt/ci-artifacts:rw" \
 			-w /opt/actions-runner \
 			"$IMAGE" \
-			sh -c 'exec ./run.sh --jitconfig "$(cat .jitconfig)"' &
+			sh -c 'n=0; until [ -e .guarded ]; do n=$((n + 1)); [ "$n" -le 300 ] || exit 1; sleep 0.2; done
+				exec ./run.sh --jitconfig "$(cat .jitconfig)"' &
 
 	run_pid=$!
+
+	# THE RUNNER IS HELD UNTIL THE NAMESPACE GUARD IS IN PLACE, every cycle. This
+	# container is what keeps the rootless namespace alive, so a load before it
+	# starts can land in one that is torn down again. Unreleased, it exits by
+	# itself after a minute and the cycle ends as any failed start does.
+	guard_wait=0
+	while [ "$guard_wait" -lt 45 ] && kill -0 "$run_pid" 2>/dev/null; do
+		[ "$(podman container inspect "$cname" --format '{{.State.Running}}' 2>/dev/null)" = true ] && break
+		guard_wait=$((guard_wait + 1))
+		sleep 1
+	done
+	if "$(dirname "${BASH_SOURCE[0]}")/apply-netns-guard.sh"; then
+		podman unshare touch "$LANE_ROOT/runner/.guarded"
+	else
+		log "the namespace guard did not load - not releasing the runner, because a job could reach the stack through the host"
+	fi
 	busy=0
 	idle_recycled=0
 	job_started_at=""

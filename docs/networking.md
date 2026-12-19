@@ -114,9 +114,9 @@ bridge stays blocked. `apps/netns-guard/guard.nft` drops that traffic in a table
 of netavark's. It also drops `169.254.1.2`, pasta's mapping of the host itself, which reached every
 published port and the host's sshd past firewalld. `home-server-netns-guard.timer` re-loads it every
 ten minutes, because the namespace is rebuilt at boot and whenever the last bridged container stops;
-FlareSolverr and the CI lanes also load it as they start and refuse to run without it.
-`net.netns_guard` asserts it hourly. LAN clients are unaffected: rootlessport dials from inside the
-namespace, so their traffic is never forwarded.
+FlareSolverr loads it as it starts, and a CI lane holds each runner until it is loaded; neither runs
+without it. `net.netns_guard` asserts it hourly. LAN clients are unaffected: rootlessport dials from
+inside the namespace, so their traffic is never forwarded.
 
 `net-solver` and `net-media` carry most of the value. FlareSolverr exists to run headless Chrome
 against attacker-controlled indexer pages, so it is the likeliest thing here to be compromised;
