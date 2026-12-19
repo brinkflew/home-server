@@ -183,17 +183,22 @@ say "Tooling"
 # a REST tarball with no .git at all if git is missing or too old, and upskald's
 # web-checks then runs the FULL suite instead of the changed one - slower, and
 # green, and wrong.
-missing=""
 # node/npm/npx were NOT on this list and the image did not have them, which is
 # how a green smoke test shipped a lane that could not run prek's root-lint hook.
 # Hosted ubuntu-latest carries node at /usr/local/bin/node, so no workflow
 # installs it and no workflow declares it - the dependency is invisible until it
 # is absent, and then the error names the HOOK rather than the interpreter.
-for b in bash sh git git-lfs gh curl wget tar unzip zip zstd xz jq make gcc \
-         pkgconf python3 node npm npx sudo docker podman crun fuse-overlayfs \
-         newuidmap newgidmap pasta ssh rsync openssl; do
-	runner sh -c "command -v $b >/dev/null 2>&1" || missing="$missing $b"
-done
+# THE SENTINEL TELLS A FAILED START FROM AN ABSENT BINARY. Under load a start can
+# fail, and read as "missing" it names a package that is in the image.
+# shellcheck disable=SC2016  # $b belongs to the container's shell
+missing=$(runner sh -c 'for b in "$@"; do command -v "$b" >/dev/null 2>&1 || printf " %s" "$b"; done; echo " :probed"' sh \
+	bash sh git git-lfs gh curl wget tar unzip zip zstd xz jq make gcc \
+	pkgconf python3 node npm npx sudo docker podman crun fuse-overlayfs \
+	newuidmap newgidmap pasta ssh rsync openssl)
+case "$missing" in
+	*" :probed") missing=${missing% :probed} ;;
+	*) missing=" unknown - the probe container did not run" ;;
+esac
 if [ -z "$missing" ]; then
 	ok "every binary a workflow shells out to answers"
 else
