@@ -105,6 +105,8 @@ Environment=TZ=${TIMEZONE}
 # --no-collector.bcachefs   no bcachefs on this host; it failed every scrape
 # --no-collector.kernel_hung  same shape as filesystem - it walks other users'
 #                           /proc entries and cannot
+# --no-collector.edac       /sys/devices/system/edac/mc lists no controller here,
+#                           non-ECC memory, and it failed every scrape
 # the eight network ones    wrong by construction here - see the banner
 # the rest                  subsystems this host does not have, kept out so they
 #                           cost no series and no confusion
@@ -117,6 +119,7 @@ Exec=--path.procfs=/host/proc \
      --no-collector.rapl \
      --no-collector.filesystem \
      --no-collector.bcachefs \
+     --no-collector.edac \
      --no-collector.kernel_hung \
      --no-collector.netdev \
      --no-collector.netstat \

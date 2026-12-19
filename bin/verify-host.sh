@@ -368,11 +368,12 @@ if [ -z "$GREENBOOT" ]; then
 	# the timer, because the namespace is rebuilt underneath a timer that ran.
 	if ! podman network exists net-ingress 2>/dev/null; then
 		note net.netns_guard "net-ingress does not exist - the stack has not been started, so there is nothing to guard"
-	elif podman unshare --rootless-netns nft list table inet home_server_guard 2>/dev/null \
-		| grep -q 'ct status dnat.*drop'; then
-		ok net.netns_guard "the namespace guard is loaded, so a published port is not a way between segments"
+	elif guard_live=$(podman unshare --rootless-netns nft list table inet home_server_guard 2>/dev/null) \
+		&& grep -q 'ct status dnat.*drop' <<<"$guard_live" \
+		&& grep -q 'ip daddr 169\.254\.1\.2.*drop' <<<"$guard_live"; then
+		ok net.netns_guard "the namespace guard is loaded - neither a published port nor pasta's host mapping is a way between segments"
 	else
-		warn net.netns_guard "the namespace guard is NOT loaded - any container can reach another segment's published port at the host's LAN address, whatever isolate=true says. Run bin/apply-netns-guard.sh and check home-server-netns-guard.timer"
+		warn net.netns_guard "the namespace guard is NOT loaded in full - any container can reach another segment's published port through the host, whatever isolate=true says. Run bin/apply-netns-guard.sh and check home-server-netns-guard.timer"
 	fi
 
 	# --------------------------------------------------------------------------

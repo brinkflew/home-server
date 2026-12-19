@@ -890,6 +890,8 @@ fi
 if [ -n "$lan" ]; then
 	probe "caddy via the host publish $lan:443" "$lan" 443 dropped
 	probe "jellyfin via the host publish $lan:8096" "$lan" 8096 dropped
+	probe "caddy via pasta's host mapping 169.254.1.2:80" 169.254.1.2 80 dropped
+	probe "the host's sshd via pasta's host mapping 169.254.1.2:22" 169.254.1.2 22 dropped
 else
 	note "the host's LAN address could not be derived, so the publish edges were not probed"
 fi

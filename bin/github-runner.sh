@@ -496,6 +496,10 @@ preflight() {
 		log "created $NET (isolate=true)"
 	fi
 
+	# Before any job runs, rather than up to ten minutes later on the timer.
+	"$(dirname "${BASH_SOURCE[0]}")/apply-netns-guard.sh" ||
+		die 3 "could not load the namespace guard, so a job could reach the stack through a published port"
+
 	seed_runner
 
 	# THE STORE REMEMBERS A RUNTIME DIRECTORY THE IMAGE MAY NO LONGER USE.

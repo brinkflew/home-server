@@ -92,6 +92,10 @@ Notify=healthy
 
 [Service]
 EnvironmentFile=/var/home-server/.env
+# Once the container is up, so the rootless namespace is certain to exist.
+# Failing here stops this unit: it renders untrusted pages, and without the guard
+# it can reach other segments through the host. See docs/networking.md.
+ExecStartPost=/var/home-server/bin/apply-netns-guard.sh
 Restart=always
 RestartSec=5
 # Must clear the startup check's 300s ceiling - see sonarr.container.

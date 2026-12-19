@@ -10,6 +10,10 @@
 # their traffic is locally generated and never forwarded. `original` spares the
 # reply packets, which carry the same dnat status.
 #
+# 169.254.1.2 and fc00::2 are pasta's --map-guest-addr: the host itself, where
+# rootlessport and sshd listen, with firewalld bypassed. Nothing here uses them.
+# 169.254.1.1 is pasta's DNS forwarder and must stay reachable.
+#
 # Add-then-delete makes the load idempotent, and nft applies a file atomically.
 table inet home_server_guard
 delete table inet home_server_guard
@@ -17,5 +21,7 @@ table inet home_server_guard {
 	chain forward {
 		type filter hook forward priority filter - 10; policy accept;
 		iifname "podman*" oifname "podman*" ct direction original ct status dnat counter drop
+		iifname "podman*" ip daddr 169.254.1.2 counter drop
+		iifname "podman*" ip6 daddr fc00::2 counter drop
 	}
 }

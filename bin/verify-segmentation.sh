@@ -124,6 +124,14 @@ if [ -n "$lan" ]; then
 net-solver|-|$lan|443|dropped|Caddy's host publish must not be a way back into net-ingress"
 fi
 
+# PASTA MAPS THIS ADDRESS TO THE HOST, so it reaches every published port and
+# sshd without a DNAT. PORT 80 AND NOT 443: through rootlessport a TLS listener
+# holds the connection open after `nc` hits EOF, so an OPEN 443 times out and
+# returns the 124 that means dropped. Measured 2026-12-19.
+EDGES="$EDGES
+net-solver|-|169.254.1.2|80|dropped|pasta's host mapping must not be a way back into net-ingress
+net-solver|-|169.254.1.2|22|dropped|and must not reach the host's own sshd"
+
 # ------------------------------------------------------------------------------
 # One probe
 # ------------------------------------------------------------------------------

@@ -111,10 +111,12 @@ here would make that check fire on this one.
 DNAT mark before it jumps to its isolation chain, so a container dialling `192.168.0.100:443` or
 `:8096` reaches Caddy or Jellyfin from any segment, while the same container's address on its own
 bridge stays blocked. `apps/netns-guard/guard.nft` drops that traffic in a table of its own, ahead
-of netavark's. `home-server-netns-guard.timer` re-loads it every ten minutes, because the namespace
-is rebuilt at boot and whenever the last bridged container stops, and `net.netns_guard` asserts it
-hourly. LAN clients are unaffected: rootlessport dials from inside the namespace, so their traffic
-is never forwarded.
+of netavark's. It also drops `169.254.1.2`, pasta's mapping of the host itself, which reached every
+published port and the host's sshd past firewalld. `home-server-netns-guard.timer` re-loads it every
+ten minutes, because the namespace is rebuilt at boot and whenever the last bridged container stops;
+FlareSolverr and the CI lanes also load it as they start and refuse to run without it.
+`net.netns_guard` asserts it hourly. LAN clients are unaffected: rootlessport dials from inside the
+namespace, so their traffic is never forwarded.
 
 `net-solver` and `net-media` carry most of the value. FlareSolverr exists to run headless Chrome
 against attacker-controlled indexer pages, so it is the likeliest thing here to be compromised;
