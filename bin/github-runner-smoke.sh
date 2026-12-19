@@ -841,13 +841,12 @@ probe() {
 	# them: windmill-db 124, the host publish 124, the host's own ssh 1, and
 	# api.github.com 0.
 	#
-	# 30 SECONDS, NOT 6, because the container has to start first - runner-init
-	# waits for the nested engine's socket before it execs anything, so a few
-	# seconds are gone before the connect is even attempted.
+	# 60 SECONDS, because the container has to start first - runner-init waits up
+	# to 20 for the nested engine's socket before it execs anything.
 	#
 	# A DROPPED PROBE COSTS 135 SECONDS, NOT 30, AND THAT IS NOT A HANG. Measured
 	# off the journal on 2026-08-26 - 12:28:13, 12:30:28, 12:32:43, 12:34:58,
-	# 12:37:13, exactly 2m15s apart. GNU timeout sends SIGTERM at 30s and then
+	# 12:37:13, exactly 2m15s apart. GNU timeout sends SIGTERM and then
 	# WAITS for the child; podman has to stop a container whose only process is
 	# blocked in connect() and then honour `--rm`, and that teardown is the other
 	# hundred seconds. The verdict is still correct - 124 means podman was killed
@@ -859,12 +858,12 @@ probe() {
 	# teardown leaves a container `--rm` never removed, which agents.runners_leaked
 	# then reports - trading seven minutes on a WEEKLY job for a leak that needs a
 	# person. Recorded rather than optimised.
-	err=$(timeout 30 podman run --name "$SMOKE_TAG-$RANDOM" "${RUNNER_ARGS[@]}" \
-		"$IMAGE" bash -c "exec 3<>/dev/tcp/$host/$port" 2>&1 >/dev/null) || rc=$?
+	# THE MARKER PROVES THE CONNECT WAS ATTEMPTED. Without it a slow start, cut off
+	# at 124, reads as dropped, and runner-init's exit 1 reads as refused.
+	err=$(timeout 60 podman run --name "$SMOKE_TAG-$RANDOM" "${RUNNER_ARGS[@]}" \
+		"$IMAGE" bash -c "echo probe-connecting >&2; exec 3<>/dev/tcp/$host/$port" 2>&1 >/dev/null) || rc=$?
+	case "$err" in *probe-connecting*) ;; *) rc=125 ;; esac
 	err=$(printf '%s' "$err" | tr '\n' ' ' | cut -c1-160)
-	# runner-init exits 1 when the nested engine is slow to start, which is also
-	# bash's code for a refused connection.
-	case "$err" in *runner-init:*) rc=125 ;; esac
 	case "$want:$rc" in
 		dropped:124)   ok "$label is dropped (rc 124)" ;;
 		dropped:0)     bad "$label is OPEN - the connection was made, so this edge is not blocked at all" ;;

@@ -239,8 +239,8 @@ fi
 podman system service --time=0 "$DOCKER_HOST" &
 
 # Twenty seconds in tenths. Ten was exceeded with every lane busy, measured
-# 2026-12-19, and a lane then refuses a job it could have run. KEEP IT UNDER 30:
-# the smoke test's containment probe is cut off there and reads that as dropped.
+# 2026-12-19, and a lane then refuses a job it could have run. Keep it
+# well under the 60s the smoke test gives each containment probe.
 i=0
 while [ ! -S "$sock" ] && [ "$i" -lt 200 ]; do
 	i=$((i + 1))
