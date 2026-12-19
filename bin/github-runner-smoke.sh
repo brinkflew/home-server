@@ -862,6 +862,9 @@ probe() {
 	err=$(timeout 30 podman run --name "$SMOKE_TAG-$RANDOM" "${RUNNER_ARGS[@]}" \
 		"$IMAGE" bash -c "exec 3<>/dev/tcp/$host/$port" 2>&1 >/dev/null) || rc=$?
 	err=$(printf '%s' "$err" | tr '\n' ' ' | cut -c1-160)
+	# runner-init exits 1 when the nested engine is slow to start, which is also
+	# bash's code for a refused connection.
+	case "$err" in *runner-init:*) rc=125 ;; esac
 	case "$want:$rc" in
 		dropped:124)   ok "$label is dropped (rc 124)" ;;
 		dropped:0)     bad "$label is OPEN - the connection was made, so this edge is not blocked at all" ;;

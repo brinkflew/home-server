@@ -238,16 +238,17 @@ fi
 
 podman system service --time=0 "$DOCKER_HOST" &
 
-# Ten seconds in tenths: two orders of magnitude more than a bind takes, and
-# still short enough that a broken image is obvious rather than a hang.
+# Twenty seconds in tenths. Ten was exceeded with every lane busy, measured
+# 2026-12-19, and a lane then refuses a job it could have run. KEEP IT UNDER 30:
+# the smoke test's containment probe is cut off there and reads that as dropped.
 i=0
-while [ ! -S "$sock" ] && [ "$i" -lt 100 ]; do
+while [ ! -S "$sock" ] && [ "$i" -lt 200 ]; do
 	i=$((i + 1))
 	sleep 0.1
 done
 
 if [ ! -S "$sock" ]; then
-	echo "runner-init: podman never bound $DOCKER_HOST after 10s - refusing to" >&2
+	echo "runner-init: podman never bound $DOCKER_HOST after 20s - refusing to" >&2
 	echo "  start a runner that would take a job and fail it at the first" >&2
 	echo "  services: block. Run 'podman info' inside this image." >&2
 	exit 1
