@@ -362,6 +362,20 @@ if [ -z "$GREENBOOT" ]; then
 	fi
 
 	# --------------------------------------------------------------------------
+	# isolate=true does not cover a published port, so a second table does
+	# --------------------------------------------------------------------------
+	# apps/netns-guard/guard.nft says why. Asked of the namespace rather than of
+	# the timer, because the namespace is rebuilt underneath a timer that ran.
+	if ! podman network exists net-ingress 2>/dev/null; then
+		note net.netns_guard "net-ingress does not exist - the stack has not been started, so there is nothing to guard"
+	elif podman unshare --rootless-netns nft list table inet home_server_guard 2>/dev/null \
+		| grep -q 'ct status dnat.*drop'; then
+		ok net.netns_guard "the namespace guard is loaded, so a published port is not a way between segments"
+	else
+		warn net.netns_guard "the namespace guard is NOT loaded - any container can reach another segment's published port at the host's LAN address, whatever isolate=true says. Run bin/apply-netns-guard.sh and check home-server-netns-guard.timer"
+	fi
+
+	# --------------------------------------------------------------------------
 	# And whether the kernel actually drops the packet
 	# --------------------------------------------------------------------------
 	# THE OTHER HALF OF THE QUESTION ABOVE, AND THE ONLY ONE THAT IS EVIDENCE.

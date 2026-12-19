@@ -35,7 +35,8 @@ systemctl --user enable --now home-server-promote.timer home-server-verify.timer
                               home-server-verify-media.timer \
                               home-server-requeue.timer \
                               home-server-verify-segmentation.timer \
-                              home-server-remediate.timer
+                              home-server-remediate.timer \
+                              home-server-netns-guard.timer
 
 # TWO UNITS HERE ARE SERVICES RATHER THAN TIMERS, so they are enabled on their
 # own line. conduct is long-running - it polls - rather than something a clock

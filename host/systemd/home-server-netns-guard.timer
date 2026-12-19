@@ -1,0 +1,18 @@
+# ==============================================================================
+# Re-load the namespace guard every ten minutes
+# ------------------------------------------------------------------------------
+# Monotonic rather than OnCalendar=, so the first load follows the user
+# manager's start by a minute instead of waiting for a wall-clock boundary. Ten
+# minutes is the longest the edge can stay open after the namespace is rebuilt.
+# ==============================================================================
+
+[Unit]
+Description=Re-load the rootless namespace guard every ten minutes
+
+[Timer]
+OnStartupSec=1min
+OnUnitActiveSec=10min
+AccuracySec=30s
+
+[Install]
+WantedBy=timers.target

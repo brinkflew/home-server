@@ -1,0 +1,21 @@
+# A published port must not be a way back across the network segments.
+#
+# Netavark 2.x accepts every packet carrying its DNAT mark (0x1000) BEFORE it
+# jumps to its isolation chain, so a container that dials a published port at
+# the host's LAN address reaches the owning container whatever isolate=true
+# says. This table runs ahead of netavark's FORWARD chain; an accept there
+# cannot undo a drop here.
+#
+# Real clients are unaffected: rootlessport dials from inside this namespace, so
+# their traffic is locally generated and never forwarded. `original` spares the
+# reply packets, which carry the same dnat status.
+#
+# Add-then-delete makes the load idempotent, and nft applies a file atomically.
+table inet home_server_guard
+delete table inet home_server_guard
+table inet home_server_guard {
+	chain forward {
+		type filter hook forward priority filter - 10; policy accept;
+		iifname "podman*" oifname "podman*" ct direction original ct status dnat counter drop
+	}
+}

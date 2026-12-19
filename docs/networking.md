@@ -107,6 +107,15 @@ and minted network series under an unbounded label - and `agents.runner_isolatio
 stray on a stack segment, which is the exact finding that check exists to raise. An unlabelled probe
 here would make that check fire on this one.
 
+**`isolate=true` does not cover a published port.** Netavark 2.x accepts every packet carrying its
+DNAT mark before it jumps to its isolation chain, so a container dialling `192.168.0.100:443` or
+`:8096` reaches Caddy or Jellyfin from any segment, while the same container's address on its own
+bridge stays blocked. `apps/netns-guard/guard.nft` drops that traffic in a table of its own, ahead
+of netavark's. `home-server-netns-guard.timer` re-loads it every ten minutes, because the namespace
+is rebuilt at boot and whenever the last bridged container stops, and `net.netns_guard` asserts it
+hourly. LAN clients are unaffected: rootlessport dials from inside the namespace, so their traffic
+is never forwarded.
+
 `net-solver` and `net-media` carry most of the value. FlareSolverr exists to run headless Chrome
 against attacker-controlled indexer pages, so it is the likeliest thing here to be compromised;
 Prowlarr is now all it can see. Jellyfin is the inverse - the most exposed service, LAN and public

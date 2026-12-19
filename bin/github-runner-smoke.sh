@@ -859,6 +859,7 @@ probe() {
 	err=$(printf '%s' "$err" | tr '\n' ' ' | cut -c1-160)
 	case "$want:$rc" in
 		dropped:124)   ok "$label is dropped (rc 124)" ;;
+		dropped:0)     bad "$label is OPEN - the connection was made, so this edge is not blocked at all" ;;
 		dropped:1)     bad "$label is REFUSED, not dropped - the packet arrived and only the port was shut, which is not a blocked edge" ;;
 		dropped:*)     bad "$label returned rc $rc, which is neither 124 (dropped) nor 1 (refused) - the probe itself did not run, so this proves nothing either way. podman said: ${err:-nothing}" ;;
 		open:0)        ok "$label is reachable (rc 0)" ;;

@@ -1,0 +1,17 @@
+# ==============================================================================
+# Keep published ports from bridging the network segments
+# ------------------------------------------------------------------------------
+# net.netns_guard in bin/verify-host.sh asserts the result hourly, and
+# bin/verify-segmentation.sh sends the packet weekly.
+#
+# Symlinked into ~/.config/systemd/user/ - see host/systemd/README.md.
+# ==============================================================================
+
+[Unit]
+Description=Drop container traffic that re-enters through a published port
+Documentation=file:/var/home-server/bin/apply-netns-guard.sh
+
+[Service]
+Type=oneshot
+ExecStart=/var/home-server/bin/apply-netns-guard.sh
+TimeoutStartSec=2min
