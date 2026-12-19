@@ -1,34 +1,24 @@
-#!/usr/bin/env sh
+#!/usr/bin/env bash
 # ==============================================================================
-# Authenticated Gluetun -> qBittorrent port forwarding push script
+# Give qBittorrent the port gluetun was forwarded, and bind it to the tunnel
 # ------------------------------------------------------------------------------
-# Pushes the WireGuard/NAT-PMP forwarded port into qBittorrent WebUI.
-# Authenticates with qBittorrent first if credentials are provided, so that
-# qBittorrent WebUI\LocalHostAuth remains enabled.
+# RUNS ON THE SERVER, by hand or from bin/remediate-findings.sh when
+# torrent.port_forward warns. gluetun's own VPN_PORT_FORWARDING_UP_COMMAND does
+# the same on every reconnect; this repairs a push that was lost.
+#
+# No credential: the pod shares one namespace and LocalHostAuth is false in it.
+# See docs/known-state.md.
 # ==============================================================================
 
-set -e
+set -euo pipefail
 
-PORT="${1:-}"
-WEB_PORT="${PORT_QBITTORRENT_WEB:-8200}"
-USER="${QBITTORRENT_USER:-admin}"
-PASS="${QBITTORRENT_PASS:-}"
+port=$(timeout 15 podman exec gluetun cat /tmp/gluetun/forwarded_port 2>/dev/null || true)
+case "$port" in
+	''|*[!0-9]*) echo "push-gluetun-port: gluetun has no forwarded port right now" >&2; exit 1 ;;
+esac
 
-if [ -z "$PORT" ]; then
-	echo "Usage: $0 <forwarded-port>" >&2
-	exit 1
-fi
+timeout 30 podman exec qbittorrent curl -fsS -m 20 \
+	--data-urlencode "json={\"listen_port\":$port,\"current_network_interface\":\"tun0\"}" \
+	"http://127.0.0.1:${PORT_QBITTORRENT_WEB:-8200}/api/v2/app/setPreferences"
 
-COOKIE=""
-if [ -n "$PASS" ]; then
-	COOKIE_HEADER=$(wget -S --retry-connrefused -O /dev/null --post-data="username=${USER}&password=${PASS}" "http://127.0.0.1:${WEB_PORT}/api/v2/auth/login" 2>&1 | grep -i "Set-Cookie:" | head -n 1 || true)
-	COOKIE=$(echo "$COOKIE_HEADER" | sed -n 's/.*SID=\([^;]*\).*/\1/p')
-fi
-
-if [ -n "$COOKIE" ]; then
-	wget -qO- --header="Cookie: SID=$COOKIE" --post-data="json={\"listen_port\":${PORT}}" "http://127.0.0.1:${WEB_PORT}/api/v2/app/setPreferences"
-else
-	wget -qO- --retry-connrefused --post-data="json={\"listen_port\":${PORT}}" "http://127.0.0.1:${WEB_PORT}/api/v2/app/setPreferences"
-fi
-
-echo "Pushed forwarded port ${PORT} to qBittorrent"
+echo "push-gluetun-port: qBittorrent listens on tun0:$port"

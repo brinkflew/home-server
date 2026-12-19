@@ -26,14 +26,7 @@ fi
 # 2. Torrent port forward check
 if jq -e '.checks[] | select(.id=="torrent.port_forward" and .status=="warn")' "$STATUS_FILE" >/dev/null 2>&1; then
 	echo "remediate: Torrent port forward warning - executing push-gluetun-port.sh..."
-	"$ROOT/bin/push-gluetun-port.sh" 2>/dev/null || true
-	remediated=$((remediated + 1))
-fi
-
-# 3. Stalled downloads check
-if jq -e '.checks[] | select(.id=="torrent.stalled" and .status=="warn")' "$STATUS_FILE" >/dev/null 2>&1; then
-	echo "remediate: Stalled downloads detected - executing clear-stalled.py..."
-	python3 "$ROOT/bin/clear-stalled.py" 2>/dev/null || true
+	"$ROOT/bin/push-gluetun-port.sh" || true
 	remediated=$((remediated + 1))
 fi
 

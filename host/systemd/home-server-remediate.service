@@ -2,8 +2,8 @@
 # Self-healing remediation for transient status findings
 # ------------------------------------------------------------------------------
 # Executed on a timer to automatically resolve transient findings recorded in
-# /var/lib/home-server/status.json (e.g. recycling Flaresolverr, re-pushing VPN
-# port forwards, clearing stalled downloads).
+# /var/lib/home-server/status.json (recycling Flaresolverr, re-pushing the VPN
+# port forward).
 # ==============================================================================
 
 [Unit]

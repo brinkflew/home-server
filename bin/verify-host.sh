@@ -4682,6 +4682,25 @@ if [ -z "$GREENBOOT" ]; then
 			ok torrent.disk_io_type "libtorrent $tor_lt - DiskIOType is inert before 2.0, nothing to assert" ;;
 	esac
 
+	# THE CLIENT CAN BE HEALTHY, SEEDED AND UNREACHABLE. With a stale port, or
+	# unbound from tun0, the WebUI answers, a few existing peers keep moving
+	# data, and every new download reads "stalled with no connections" - which
+	# looks like dead releases and invites blocklisting good ones.
+	# bin/remediate-findings.sh acts on this warning.
+	tor_fwd=$(timeout 15 podman exec gluetun cat /tmp/gluetun/forwarded_port 2>/dev/null)
+	tor_pref=$(timeout 15 podman exec qbittorrent curl -s -m 10 \
+		"http://127.0.0.1:${PORT_QBITTORRENT_WEB:-8200}/api/v2/app/preferences" 2>/dev/null \
+		| jq -r '"\(.listen_port) \(.current_network_interface)"' 2>/dev/null)
+	if [ -z "$tor_pref" ]; then
+		warn torrent.port_forward "qBittorrent's preferences could not be read, so its listen port is unknown"
+	elif [ -z "$tor_fwd" ]; then
+		warn torrent.port_forward "gluetun holds no forwarded port - no peer can connect in; journalctl --user -u gluetun"
+	elif [ "$tor_pref" = "$tor_fwd tun0" ]; then
+		ok torrent.port_forward "qBittorrent listens on tun0:$tor_fwd, the port the VPN forwards"
+	else
+		warn torrent.port_forward "qBittorrent listens on '${tor_pref}' and the VPN forwards $tor_fwd on tun0 - downloads will read as stalled with no connections while their swarms are alive. Run bin/push-gluetun-port.sh"
+	fi
+
 	# --------------------------------------------------------------------------
 	# Search sweep. Whether anything is still asking for what is missing.
 	# --------------------------------------------------------------------------
