@@ -40,11 +40,10 @@
 # check_timer_run would report "has never run" and FAIL from the first
 # deferral, on a host that swept the library perfectly a week earlier.
 #
-# TimeoutStartSec= AT NINETY MINUTES. 725 files at three demux windows each,
-# serialised, on a disk that is also serving whatever else wants it. The
-# observed run is well inside that; the ceiling exists because a Type=oneshot
-# blocked forever sits in `activating`, which host.failed_units cannot see - it
-# is neither failed nor a container.
+# TimeoutStartSec= AT FOUR HOURS. An idle spindle reads about 2 seconds a file;
+# one busy with downloads read 443 of 1,012 files in 46 minutes, 2026-12-19, so
+# the whole library does not fit in ninety. It is a ceiling, and Nice= and
+# IOWeight= are what keep a long run harmless.
 #
 # EXIT 1 MEANS TWO THINGS and the marker is what separates them: a completed
 # sweep that found drift, and a die() that could not run at all. The script's
@@ -90,7 +89,7 @@ ExecCondition=/var/home-server/bin/verify-media.sh --gate
 ExecStart=/var/home-server/bin/verify-media.sh --library \
           --marker %h/.cache/home-server/media-state \
           --bad-list %h/.cache/home-server/media-bad-list
-TimeoutStartSec=90min
+TimeoutStartSec=4h
 SuccessExitStatus=1
 
 Nice=10
