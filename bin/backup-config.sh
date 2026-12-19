@@ -202,7 +202,7 @@ if ! ssh "$REMOTE" "podman unshare test -d '$ci_state'" 2>/dev/null; then
 	rmdir "$STAGING/config/ci-artifact-state" 2>/dev/null || true
 else
 	# shellcheck disable=SC2029
-	ssh "$REMOTE" "podman unshare tar -C '$ci_state' -cf - ." |
+	ssh "$REMOTE" "podman unshare tar -C '$ci_state' --exclude='*.lock' -cf - ." |
 		tar -C "$STAGING/config/ci-artifact-state" -xf - ||
 		{ echo "could not stage the CI coverage baseline from $REMOTE - a lost baseline makes upskald's gate PASS rather than fail" >&2; exit 1; }
 	ci_files=$(find "$STAGING/config/ci-artifact-state" -type f 2>/dev/null | wc -l)
