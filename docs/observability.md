@@ -354,7 +354,7 @@ the unaccounted band growing instead of every other share silently being wrong.
 | `capacity.var_breakdown` | how much of `/var` is in nothing the census names |
 | `capacity.var_commitment` | **the finding**: what `/var` would hold if every capped consumer reached its ceiling. WARN past 95%, NOTE past 90% - `FilesystemAlmostFull`'s and `FilesystemFillingUp`'s own lines one level up, and the three constants move together |
 | `containers.volume_orphans` | anonymous volumes nothing references. `containers.storage_orphans` counts leftover *build containers*, which is a different subject with a different remedy |
-| `ci.artifact_store` | now carries a **40960 MB budget** alongside its sweep-freshness arm |
+| `ci.artifact_store` | now carries a **20480 MB budget** alongside its sweep-freshness arm |
 
 **The commitment is expressed as headroom still owed, not as a sum of ceilings**, and that is what
 makes it composable: the TSDB is a part of `config/` and the journal a part of `/var/log`, so summing

@@ -4492,12 +4492,9 @@ if [ -z "$GREENBOOT" ]; then
 	# backup.
 
 	# THE BUDGET, AND IT IS DERIVED FROM WHAT /var CAN AFFORD RATHER THAN
-	# FROM WHAT THE STORE COSTS. /var is 237,899 MB. Reserve the 10% that
-	# FilesystemFillingUp defends (23,790), subtract what everything except
-	# this store holds today (112,326 measured 2026-09-09) and the headroom
-	# the other capped consumers are still owed - three lanes 28,594, the
-	# journal 10,797, the TSDB 16,000 - and 46,392 MB is what is left. 40960
-	# is that rounded down, leaving about 5 GB for the uncapped set to drift.
+	# FROM WHAT THE STORE COSTS. With five lanes and every other cap at its
+	# ceiling, 40960 here committed 103% of /var (measured 2026-12-19). 20480
+	# brings the sum to 94% and is 1.7 times the 12 GB the store holds.
 	#
 	# IT USED TO CLOSE ON THE RETENTION WINDOW AND THAT ADVICE IS SPENT. This
 	# comment told a reader the window was the number that had to move, and it
@@ -4506,13 +4503,13 @@ if [ -z "$GREENBOOT" ]; then
 	# fitted was the OTHER lever this check kept naming: 99.96% of the store
 	# is one artifact class. bin/ci-artifacts-sweep.sh now keeps *-nyc for 3
 	# days and everything else for the 30 upskald asked for, which is about
-	# 11 GB at the measured 7.07 runs/day against this same 40960.
+	# 11 GB at the measured 7.07 runs/day against this 20480.
 	#
 	# SO A BREACH NOW MEANS SOMETHING DIFFERENT, and the message below says
 	# the new thing rather than the old one. Before the split it meant "thirty
 	# days does not fit this filesystem". After it, with nyc bounded at three
-	# days, it means either that the arrival rate has risen far past the 17
-	# runs/day this was sized to survive, or that a SECOND large artifact
+	# days, it means either that the arrival rate has risen past the 13
+	# runs/day this fits, or that a SECOND large artifact
 	# class has appeared - and that second one is the likely reading, because
 	# nothing else in the store has ever been above 1 MB a run. Measure the
 	# classes before touching either window.
@@ -4520,7 +4517,7 @@ if [ -z "$GREENBOOT" ]; then
 	# THE SWEEP'S OWN HEADER PRICED THIS AT 2.5 MB/RUN. It was never right:
 	# the mean is 506 MB and was stable at 400-530 on every one of the 13
 	# days the store had existed when it was first measured.
-	ci_artifact_budget_mb="${CI_ARTIFACT_BUDGET_MB:-40960}"
+	ci_artifact_budget_mb="${CI_ARTIFACT_BUDGET_MB:-20480}"
 	fact github_runner_artifact_budget_mb "$ci_artifact_budget_mb" num
 
 	ci_store="${GITHUB_RUNNER_ARTIFACTS:-$ci_root/artifacts}"
