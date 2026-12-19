@@ -234,6 +234,10 @@ def main():
     parser.add_argument("--yes", action="store_true",
                         help="skip the typed confirmation. For a caller that "
                              "has already shown a person the list")
+    # The list also holds FINISHED downloads an *arr refused to import, and
+    # removing one of those deletes a complete file.
+    parser.add_argument("--match", default="",
+                        help="only act on releases whose name contains this")
     args = parser.parse_args()
 
     now = int(time.time())
@@ -258,6 +262,8 @@ def main():
             return 1
         records = (queue or {}).get("records") or []
         for item in stalled(records, now, args.hours):
+            if args.match.lower() not in item["release"].lower():
+                continue
             plan.append((container, port, key, item))
 
     if not plan:
