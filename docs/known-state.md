@@ -6328,3 +6328,61 @@ service on the rack read **memory starved**. Nothing on the host was.
   certificates stayed on disk unrenewed, by design, and read as a renewal failure with a cert
   expiring. Both now grade only the names a site block serves, derived from the same Caddyfile
   extraction `ingress.cert_coverage` uses; the rest are counted in the message.
+
+### The disk that did not mount, and eight boots blamed on the OS
+
+- **The media filesystem's XFS log was unreadable from the 2026-12-06 reboot**: `Log inconsistent
+  (didn't find previous header)`, error -117, on kernel 7.3.4 and on the 7.2.11 that had unmounted
+  it cleanly 34 seconds earlier. SMART was clean and `xfs_repair -n` found no metadata damage, so
+  `xfs_repair -L` lost nothing. The cause is unknown. Take an `xfs_metadump` and a look through
+  `mount -o ro,norecovery` before `-L`, and unmount and remount before trusting the result.
+- **`storage.media_mount` is graded under `--greenboot`, so a data disk red-boots the OS.** It
+  failed on both deployments, so the rollback could not help: eight boots, 56 build containers
+  interrupted mid-run, then `boot_counter=0`, which holds every later update.
+- **Containers that started over the empty mountpoint keep it.** After a late mount, restart every
+  unit binding `DOCKER_VOLUME_MEDIA`, then recheck torrents reading `missingFiles`.
+- **Alerts fired for thirteen days and reached nobody.** ntfy was healthy and publishing, and its
+  own stats line read `subscribers=0`. Nothing here measures the last hop.
+
+### `isolate=true` stopped covering published ports, and the fix loaded nothing
+
+- **Netavark 2 accepts DNAT-marked packets ahead of its isolation chain**, so any segment reached
+  Caddy and Jellyfin at the host's LAN address, from before 2026-11-24. `169.254.1.2`, pasta's
+  mapping of the host, reached every published port and sshd as well, and no probe had dialled it.
+  `apps/netns-guard/` drops both. See `docs/networking.md`.
+- **`nft -f - < file` from this checkout reads nothing and exits 0**, with no AVC. A pipe works. The
+  first version checked that its table existed, which an earlier load satisfied; it counts live drop
+  rules now.
+- **An open TLS port reads as dropped through rootlessport**: the connection outlives `nc`'s EOF, so
+  `timeout` returns 124. Probe port 80 on that path.
+
+### Good downloads that read as dead for three months
+
+- **The port push logged in first and gave up without a cookie**, and `LocalHostAuth=false` never
+  issues one, so from 2026-09-13 qBittorrent listened on a port the VPN no longer forwarded.
+- **Unbound from `tun0`, it announced on `eth0` too**, where the kill switch answers `Operation not
+  permitted`. Symptom: 0 DHT nodes, `firewalled`, and `stalled with no connections` on torrents
+  whose trackers counted 4,566 seeds. Binding it took eight of them to 20 MB/s within a minute.
+- **`bin/clear-stalled.py` would have blocklisted all of them**, and its list also holds finished
+  downloads an *arr refused to import. Read `torrent.port_forward` before running it.
+- **`bin/remediate-findings.sh` keyed on two check ids that did not exist**, so neither repair could
+  fire. One check exists now; the other step only ever printed a list and is gone.
+
+### A subtitle that could not be picked because the cast started without one
+
+- **The Chromecast receiver registers subtitle tracks only when one is already selected at load.**
+  `createStreamInfo` in jellyfin-chromecast's `src/helpers.ts` returns early on a null
+  `subtitleStreamIndex`, in 1.3.2 and on `master` on 2026-12-19, so a later pick activates a track
+  that does not exist and nothing reports it. Subtitle mode Smart with English audio is how a cast
+  starts with none. The workaround is `Always Play`. The tell in Caddy's log is a cast with no
+  `Subtitles/<n>/0/Stream.vtt` request at all.
+- **Once tracks are registered the receiver requests every language at once**, and Jellyfin extracts
+  them on demand by reading the whole mkv: 31s and 45s measured, against 0.1s for an external
+  `.srt`. The Subtitle Extract plugin does it nightly at 01:30 Brussels, capped at six hours. It
+  ships with **no trigger**, and `IncludeGraphicalSubtitles` is off because image subtitles are
+  large and the output lands in `config/`, which is backed up. Both settings are Jellyfin state and
+  nothing in git holds them.
+- **A cast that stops can leave a receiver that still looks alive.** On 2026-11-29 segments and
+  progress reports ceased at 20:50:36Z with every request a 200, and `/Sessions/Playing/Ping` went
+  on for about fifteen minutes. The access log cannot tell that from a pause: only `IsPaused` in
+  `/Sessions` can, and it was not being recorded. The cause is not established.

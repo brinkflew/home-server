@@ -2154,6 +2154,28 @@ signal read green.
   days. The cert checks graded leftover `avanserv.com` certificates as a failed renewal; they grade
   only served site blocks now.
 
+### The disk that did not mount, and eight boots blamed on the OS
+- **The media disk's XFS log was unreadable for thirteen days** with SMART clean and the metadata
+  intact; `xfs_repair -L` after a metadump. A data disk red-boots the OS, and the rollback cannot help.
+- Containers started over an empty mountpoint keep it, and the alerts reached `subscribers=0`.
+
+### `isolate=true` stopped covering published ports, and the fix loaded nothing
+- **Netavark 2 accepts DNAT-marked packets ahead of its isolation chain**, and pasta's `169.254.1.2`
+  reached the host's sshd. `apps/netns-guard/` drops both; `net.netns_guard` asserts it.
+- `nft -f - < file` from this checkout loads nothing and exits 0. Use a pipe, count live rules.
+
+### Good downloads that read as dead for three months
+- **qBittorrent on a stale port, unbound from `tun0`, reads `stalled with no connections`** on live
+  swarms. Check `torrent.port_forward` BEFORE `bin/clear-stalled.py`, which also lists finished
+  downloads.
+- Remediation keyed on check ids that did not exist.
+
+### A subtitle that could not be picked because the cast started without one
+- The Chromecast receiver registers subtitle tracks only if one is selected at load, so a mid-cast
+  pick does nothing, silently. Subtitle mode `Always Play` is the workaround.
+- Subtitle Extract's nightly trigger and its text-only setting are Jellyfin state, not git. A cast
+  that stopped kept pinging, and the access log cannot tell a freeze from a pause.
+
 ## Target architecture
 
 **Steps 1 and 2 are done.** The host is uCore `stable-nvidia-lts` and every service is a rootless
